@@ -1,7 +1,7 @@
 const cartStorageKey = "techcare-cart";
 const cartButton = document.querySelector(".cart-button");
 const cartCount = document.querySelector(".cart-count");
-const cartItems = loadCart();
+const cartItems = window.TechCareAuth.getCurrentUser() ? loadCart() : [];
 
 function loadCart() {
     const savedCart = localStorage.getItem(cartStorageKey);
@@ -100,6 +100,11 @@ function renderCart() {
 }
 
 cartButton.addEventListener("click", () => {
+    if (!window.TechCareAuth.getCurrentUser()) {
+        window.location.href = window.TechCareAuth.getLoginUrl("cart");
+        return;
+    }
+
     renderCart();
     cartDialog.showModal();
 });
@@ -116,6 +121,11 @@ cartDialog.addEventListener("click", (event) => {
 
 document.querySelectorAll(".add-to-cart-button").forEach((button) => {
     button.addEventListener("click", () => {
+        if (!window.TechCareAuth.getCurrentUser()) {
+            window.location.href = window.TechCareAuth.getLoginUrl("cart");
+            return;
+        }
+
         cartItems.push({
             name: button.dataset.productName,
             price: Number(button.dataset.productPrice)
