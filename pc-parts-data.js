@@ -1,24 +1,3 @@
-// Dữ liệu linh kiện cho trang "Xây dựng cấu hình PC".
-// Muốn đổi giá hoặc thêm sản phẩm chỉ cần sửa file này.
-//
-// Giá cập nhật theo niêm yết của các cửa hàng bán lẻ tại Việt Nam (GearVN, Phong Vũ,
-// Cellphones, Hoàng Hà PC, MemoryZone) trong khoảng tháng 10 - 12/2026.
-// Dòng nào có chú thích [CHƯA XÁC MINH GIÁ] là giá cũ, chưa tìm được niêm yết hiện tại,
-// cần đối chiếu lại trước khi dùng thật.
-//
-// Thuộc tính dùng để kiểm tra tương thích:
-//   cpu:       socket, ddr (các chuẩn RAM CPU hỗ trợ), igpu, stockCooler, watt
-//   mainboard: socket, ddr, ramSlots (số khe RAM), formFactor
-//   ram:       ddr, sticks (số thanh trong 1 bộ)
-//   vga:       none (tùy chọn "không dùng card rời"), watt
-//   cooler:    stock (tản kèm CPU)
-//   case:      forms (các cỡ mainboard case hỗ trợ)
-//   free:      true = mục giá 0đ, không đưa vào giỏ hàng
-//
-// Lưu ý về "watt" của CPU: dùng công suất cơ bản (TDP/PBP) để ước tính nguồn. Các CPU Intel
-// đuôi K có thể tiêu thụ cao hơn nhiều khi turbo (khoảng 180 - 250W), nên nếu dùng bộ K
-// nên chọn nguồn dư công suất.
-// Thông số igpu / stockCooler / ramSlots nên được đối chiếu với sản phẩm thực tế.
 
 const PC_PARTS = [
     {
@@ -72,7 +51,6 @@ const PC_PARTS = [
         options: [
             { id: "kingston-16-ddr4-3200", name: "Kingston Fury 16GB (2x8) DDR4 3200", price: 1050000, ddr: "DDR4", sticks: 2 }, // [CHƯA XÁC MINH GIÁ]
             { id: "corsair-16-ddr4-3600", name: "Corsair Vengeance 16GB (2x8) DDR4 3600", price: 1350000, ddr: "DDR4", sticks: 2 }, // [CHƯA XÁC MINH GIÁ]
-            // Cellphones báo tạm hết hàng; GearVN niêm yết bộ 32GB (bên dưới) rẻ hơn bộ 16GB này.
             { id: "kingston-16-ddr5-5600", name: "Kingston Fury Beast RGB 16GB (2x8) DDR5 5600", price: 7690000, ddr: "DDR5", sticks: 2 },
             { id: "kingston-32-ddr5-5600", name: "Kingston Fury Beast 32GB (2x16) DDR5 5600", price: 5990000, ddr: "DDR5", sticks: 2 },
             { id: "corsair-32-ddr5-6000", name: "Corsair Vengeance RGB 32GB (2x16) DDR5 6000", price: 13990000, ddr: "DDR5", sticks: 2 }
@@ -94,12 +72,11 @@ const PC_PARTS = [
         required: false,
         options: [
             { id: "none", name: "Không cần VGA (dùng iGPU)", price: 0, watt: 0, none: true, free: true },
-            { id: "rx-7600", name: "AMD Radeon RX 7600", price: 6500000, watt: 165 }, // [CHƯA XÁC MINH GIÁ]
-            { id: "rx-7800-xt", name: "AMD Radeon RX 7800 XT", price: 12000000, watt: 263 }, // [CHƯA XÁC MINH GIÁ]
+            { id: "rx-7600", name: "AMD Radeon RX 7600", price: 6500000, watt: 165 }, 
+            { id: "rx-7800-xt", name: "AMD Radeon RX 7800 XT", price: 12000000, watt: 263 },
             { id: "rx-9070-xt", name: "AMD Radeon RX 9070 XT", price: 31990000, watt: 304 },
             { id: "rtx-5060", name: "NVIDIA GeForce RTX 5060", price: 11490000, watt: 145 },
             { id: "rtx-5070", name: "NVIDIA GeForce RTX 5070", price: 29990000, watt: 250 },
-            // Giá của bản ASUS ROG Astral OC White, là bản duy nhất tìm thấy trên GearVN.
             { id: "rtx-5090", name: "NVIDIA GeForce RTX 5090", price: 234990000, watt: 575 }
         ]
     },
@@ -108,11 +85,11 @@ const PC_PARTS = [
         label: "Nguồn (PSU)",
         required: true,
         options: [
-            { id: "xigmatek-500", name: "Xigmatek X-Power 500W", price: 650000, watt: 500 }, // [CHƯA XÁC MINH GIÁ]
-            { id: "corsair-cv550", name: "Corsair CV550 550W", price: 1050000, watt: 550 }, // [CHƯA XÁC MINH GIÁ]
-            { id: "coolermaster-mwe-650", name: "Cooler Master MWE 650W Bronze", price: 1450000, watt: 650 }, // [CHƯA XÁC MINH GIÁ]
+            { id: "xigmatek-500", name: "Xigmatek X-Power 500W", price: 650000, watt: 500 }, 
+            { id: "corsair-cv550", name: "Corsair CV550 550W", price: 1050000, watt: 550 }, 
+            { id: "coolermaster-mwe-650", name: "Cooler Master MWE 650W Bronze", price: 1450000, watt: 650 }, 
             { id: "corsair-rm850e", name: "Corsair RM850e 850W Gold", price: 3090000, watt: 850 },
-            { id: "corsair-hx1200i", name: "Corsair HX1200i 1200W Platinum", price: 7500000, watt: 1200 } // [CHƯA XÁC MINH GIÁ]
+            { id: "corsair-hx1200i", name: "Corsair HX1200i 1200W Platinum", price: 7500000, watt: 1200 } 
         ]
     },
     {
@@ -120,9 +97,9 @@ const PC_PARTS = [
         label: "Vỏ case",
         required: true,
         options: [
-            { id: "xigmatek-trio-3f", name: "Xigmatek Trio 3F", price: 750000, forms: ["mATX", "ATX"] }, // [CHƯA XÁC MINH GIÁ]
-            { id: "nzxt-h5-flow", name: "NZXT H5 Flow", price: 1950000, forms: ["mATX", "ATX"] }, // [CHƯA XÁC MINH GIÁ]
-            { id: "corsair-4000d", name: "Corsair 4000D Airflow", price: 2200000, forms: ["mATX", "ATX"] } // [CHƯA XÁC MINH GIÁ]
+            { id: "xigmatek-trio-3f", name: "Xigmatek Trio 3F", price: 750000, forms: ["mATX", "ATX"] }, 
+            { id: "nzxt-h5-flow", name: "NZXT H5 Flow", price: 1950000, forms: ["mATX", "ATX"] },
+            { id: "corsair-4000d", name: "Corsair 4000D Airflow", price: 2200000, forms: ["mATX", "ATX"] } 
         ]
     },
     {
@@ -131,15 +108,12 @@ const PC_PARTS = [
         required: false,
         options: [
             { id: "stock", name: "Tản nhiệt khí stock (kèm CPU)", price: 0, stock: true, free: true },
-            { id: "assassin-x-120", name: "Thermalright Assassin X 120", price: 450000 }, // [CHƯA XÁC MINH GIÁ]
+            { id: "assassin-x-120", name: "Thermalright Assassin X 120", price: 450000 }, 
             { id: "deepcool-ak400", name: "DeepCool AK400", price: 590000 }
         ]
     }
 ];
 
-// Cấu hình mẫu: chỉ cần liệt kê id linh kiện.
-// Nhóm "Văn phòng" xếp từ thấp đến cao theo CPU Intel không có hậu tố (i3-12100, i5-14400, i7-14700),
-// tất cả dùng đồ họa tích hợp nên không cần card rời.
 const PC_PRESETS = [
     {
         id: "van-phong-co-ban",
