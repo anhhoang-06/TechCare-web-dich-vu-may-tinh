@@ -1,372 +1,564 @@
-const PC_PARTS = [
-    {
-        id: "cpu",
-        label: "CPU",
-        required: true,
-        options: [
-            { name: "AMD Ryzen 5 5600 (AM4)", price: 3200000, socket: "AM4", watt: 65 },
-            { name: "AMD Ryzen 7 5700X (AM4)", price: 5200000, socket: "AM4", watt: 65 },
-            { name: "AMD Ryzen 7 5800X3D (AM4)", price: 7500000, socket: "AM4", watt: 105 },
-            { name: "AMD Ryzen 5 7600 (AM5)", price: 4500000, socket: "AM5", watt: 65 },
-            { name: "AMD Ryzen 7 7800X3D (AM5)", price: 9500000, socket: "AM5", watt: 120 },
-            { name: "AMD Ryzen 7 9700X (AM5)", price: 8500000, socket: "AM5", watt: 65 },
-            { name: "Intel Core i3-12100F (LGA1700)", price: 2200000, socket: "LGA1700", watt: 58 },
-            { name: "Intel Core i5-12400F (LGA1700)", price: 3500000, socket: "LGA1700", watt: 65 }
-        ]
-    },
-    {
-        id: "mainboard",
-        label: "Mainboard",
-        required: true,
-        options: [
-            { name: "MSI B450M-A PRO MAX (AM4)", price: 1500000, socket: "AM4" },
-            { name: "ASUS TUF B550M-PLUS (AM4)", price: 2600000, socket: "AM4" },
-            { name: "MSI PRO B650M-P (AM5)", price: 2800000, socket: "AM5" },
-            { name: "ASUS TUF B650M-PLUS WIFI (AM5)", price: 4200000, socket: "AM5" },
-            { name: "MSI PRO H610M-E DDR4 (LGA1700)", price: 1800000, socket: "LGA1700" },
-            { name: "ASUS TUF B760M-PLUS D4 (LGA1700)", price: 3200000, socket: "LGA1700" }
-        ]
-    },
-    {
-        id: "ram",
-        label: "RAM",
-        required: true,
-        options: [
-            { name: "Kingston Fury 16GB (2x8) DDR4 3200", price: 1050000 },
-            { name: "Corsair Vengeance 16GB (2x8) DDR4 3600", price: 1350000 },
-            { name: "Kingston Fury 16GB (2x8) DDR5 5600", price: 1500000 },
-            { name: "Corsair Vengeance 32GB (2x16) DDR5 6000", price: 2800000 }
-        ]
-    },
-    {
-        id: "storage",
-        label: "Ổ cứng",
-        required: true,
-        options: [
-            { name: "Kingston NV2 500GB NVMe", price: 950000 },
-            { name: "Samsung 980 1TB NVMe", price: 1850000 }
-        ]
-    },
-    {
-        id: "vga",
-        label: "Card đồ họa (VGA)",
-        required: false,
-        options: [
-            { name: "Không cần VGA (dùng iGPU)", price: 0, watt: 0 },
-            { name: "AMD Radeon RX 7600", price: 6500000, watt: 165 },
-            { name: "AMD Radeon RX 7800 XT", price: 12000000, watt: 263 },
-            { name: "AMD Radeon RX 9070 XT", price: 23000000, watt: 304 },
-            { name: "NVIDIA GeForce RTX 5060", price: 9000000, watt: 145 },
-            { name: "NVIDIA GeForce RTX 5070", price: 17500000, watt: 250 },
-            { name: "NVIDIA GeForce RTX 5090", price: 55000000, watt: 575 }
-        ]
-    },
-    {
-        id: "psu",
-        label: "Nguồn (PSU)",
-        required: true,
-        options: [
-            { name: "Xigmatek X-Power 500W", price: 650000, watt: 500 },
-            { name: "Corsair CV550 550W", price: 1050000, watt: 550 },
-            { name: "Cooler Master MWE 650W Bronze", price: 1450000, watt: 650 },
-            { name: "Corsair RM850e 850W Gold", price: 3200000, watt: 850 },
-            { name: "Corsair HX1200i 1200W Platinum", price: 7500000, watt: 1200 }
-        ]
-    },
-    {
-        id: "case",
-        label: "Vỏ case",
-        required: true,
-        options: [
-            { name: "Xigmatek Trio 3F", price: 750000 },
-            { name: "NZXT H5 Flow", price: 1950000 },
-            { name: "Corsair 4000D Airflow", price: 2200000 }
-        ]
-    },
-    {
-        id: "cooler",
-        label: "Tản nhiệt CPU",
-        required: false,
-        options: [
-            { name: "Tản nhiệt khí stock", price: 0 },
-            { name: "Thermalright Assassin X 120", price: 450000 },
-            { name: "DeepCool AK400", price: 650000 }
-        ]
+// Trang "Xây dựng cấu hình PC". Dữ liệu linh kiện nằm trong pc-parts-data.js
+// (cần nạp trước file này: PC_PARTS, PC_PRESETS).
+(() => {
+    const STORAGE_KEY = "techcare-pc-config";
+    const DEFAULT_RAM_SLOTS = 4;
+    const PSU_LOAD_LIMIT = 0.8;
+    const BASE_SYSTEM_WATT = 100;
+
+    const partsContainer = document.getElementById("pc-builder-parts");
+    if (!partsContainer) {
+        return;
     }
-];
 
-const selectedParts = {}; 
-const partsContainer = document.getElementById("pc-builder-parts");
-const summaryList = document.getElementById("pc-summary-list");
-const totalPriceEl = document.getElementById("pc-total-price");
-const warningEl = document.getElementById("pc-warning");
-const addAllButton = document.getElementById("pc-add-all");
-const resetButton = document.getElementById("pc-reset");
+    const summaryList = document.getElementById("pc-summary-list");
+    const totalPriceEl = document.getElementById("pc-total-price");
+    const mobileTotalEl = document.getElementById("pc-mobile-total");
+    const warningEl = document.getElementById("pc-warning");
+    const powerEl = document.getElementById("pc-power");
+    const missingEl = document.getElementById("pc-missing");
+    const feedbackEl = document.getElementById("pc-feedback");
+    const addAllButton = document.getElementById("pc-add-all");
+    const resetButton = document.getElementById("pc-reset");
+    const shareButton = document.getElementById("pc-share");
+    const presetsContainer = document.getElementById("pc-presets");
 
-function formatPrice(value) {
-    return `${value.toLocaleString("vi-VN")} VNĐ`;
-}
+    // partId -> option đang chọn
+    const selected = {};
+    let ramQty = 1;
+    const controls = {};
+    let qtyControl = null;
 
-function getSelectedCpuSocket() {
-    return selectedParts.cpu?.socket || null;
-}
+    function formatPrice(value) {
+        return `${value.toLocaleString("vi-VN")} VNĐ`;
+    }
 
-function isMainboardCompatible(option) {
-    const cpuSocket = getSelectedCpuSocket();
-    if (!cpuSocket) return true; 
-    return option.socket === cpuSocket;
-}
+    function findPart(partId) {
+        return PC_PARTS.find((part) => part.id === partId);
+    }
 
-function renderParts() {
-    if (!partsContainer) return;
-    partsContainer.replaceChildren();
+    // ===== Quy tắc tương thích =====
+    // Mỗi hàm nhận một option và trả về lý do không tương thích (chuỗi) hoặc null nếu hợp.
+    // Chỉ so với các linh kiện KHÁC đã chọn, nên có thể lọc hai chiều.
+    const COMPAT = {
+        cpu(option) {
+            const { mainboard, ram } = selected;
+            if (mainboard && option.socket !== mainboard.socket) {
+                return `không khớp socket ${mainboard.socket}`;
+            }
+            if (ram && !option.ddr.includes(ram.ddr)) {
+                return `không hỗ trợ ${ram.ddr}`;
+            }
+            return null;
+        },
+        mainboard(option) {
+            const { cpu, ram, case: pcCase } = selected;
+            if (cpu && option.socket !== cpu.socket) {
+                return `không khớp socket ${cpu.socket}`;
+            }
+            if (ram && option.ddr !== ram.ddr) {
+                return `không hỗ trợ ${ram.ddr}`;
+            }
+            if (pcCase && !pcCase.forms.includes(option.formFactor)) {
+                return `không vừa case đã chọn`;
+            }
+            return null;
+        },
+        ram(option) {
+            const { cpu, mainboard } = selected;
+            if (cpu && !cpu.ddr.includes(option.ddr)) {
+                return `CPU không hỗ trợ ${option.ddr}`;
+            }
+            if (mainboard && mainboard.ddr !== option.ddr) {
+                return `mainboard dùng ${mainboard.ddr}`;
+            }
+            return null;
+        },
+        vga(option) {
+            if (option.none && selected.cpu && !selected.cpu.igpu) {
+                return "CPU không có đồ họa tích hợp";
+            }
+            return null;
+        },
+        case(option) {
+            const { mainboard } = selected;
+            if (mainboard && !option.forms.includes(mainboard.formFactor)) {
+                return `không vừa mainboard ${mainboard.formFactor}`;
+            }
+            return null;
+        },
+        cooler(option) {
+            if (option.stock && selected.cpu && !selected.cpu.stockCooler) {
+                return "CPU không kèm tản";
+            }
+            return null;
+        }
+    };
 
-    PC_PARTS.forEach((part) => {
-        const group = document.createElement("div");
-        group.className = "pc-part-group";
+    function getIncompatibility(partId, option) {
+        const rule = COMPAT[partId];
+        return rule ? rule(option) : null;
+    }
+
+    // Bỏ các lựa chọn không còn tương thích (chỉ xảy ra với dữ liệu khôi phục bị lệch).
+    function dropIncompatible() {
+        PC_PARTS.forEach((part) => {
+            const current = selected[part.id];
+            if (current && getIncompatibility(part.id, current)) {
+                delete selected[part.id];
+            }
+        });
+    }
+
+    function getMaxRamKits() {
+        const slots = selected.mainboard ? selected.mainboard.ramSlots : DEFAULT_RAM_SLOTS;
+        const sticks = selected.ram ? selected.ram.sticks : 2;
+        return Math.max(1, Math.floor(slots / sticks));
+    }
+
+    // ===== Dựng giao diện (chỉ một lần) =====
+    function describeOption(part, option, reason) {
+        let text = `${option.name} - ${formatPrice(option.price)}`;
+        if ((part.id === "cpu" || part.id === "vga") && option.watt) {
+            text += ` · ${option.watt}W`;
+        }
+        if (reason) {
+            text += ` (${reason})`;
+        }
+        return text;
+    }
+
+    function buildParts() {
+        PC_PARTS.forEach((part) => {
+            const group = document.createElement("div");
+            group.className = "pc-part-group";
+
+            const label = document.createElement("label");
+            label.className = "pc-part-label";
+            label.setAttribute("for", `pc-part-${part.id}`);
+            label.textContent = part.label + (part.required ? " *" : " (tùy chọn)");
+
+            const select = document.createElement("select");
+            select.id = `pc-part-${part.id}`;
+            select.className = "pc-part-select";
+            select.dataset.partId = part.id;
+            select.setAttribute("aria-describedby", `pc-hint-${part.id}`);
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = `-- Chọn ${part.label} --`;
+            select.append(placeholder);
+
+            const hint = document.createElement("small");
+            hint.className = "pc-part-hint";
+            hint.id = `pc-hint-${part.id}`;
+
+            select.addEventListener("change", () => {
+                const option = part.options.find((item) => item.id === select.value);
+                if (option) {
+                    selected[part.id] = option;
+                } else {
+                    delete selected[part.id];
+                }
+                hideFeedback();
+                refreshAll();
+            });
+
+            group.append(label, select);
+
+            if (part.id === "ram") {
+                group.append(buildQtyControl());
+            }
+
+            group.append(hint);
+            partsContainer.append(group);
+            controls[part.id] = { select, hint };
+        });
+    }
+
+    function buildQtyControl() {
+        const container = document.createElement("div");
+        container.className = "pc-part-qty";
+        container.hidden = true;
 
         const label = document.createElement("label");
-        label.className = "pc-part-label";
-        label.setAttribute("for", `pc-part-${part.id}`);
-        label.textContent = part.label + (part.required ? " *" : " (tùy chọn)");
+        label.setAttribute("for", "ram-quantity");
+        label.textContent = "Số bộ:";
 
         const select = document.createElement("select");
-        select.id = `pc-part-${part.id}`;
-        select.className = "pc-part-select";
-        select.dataset.partId = part.id;
-
-        const placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = `-- Chọn ${part.label} --`;
-        select.append(placeholder);
-
-        const compatibleOptions = part.id === "mainboard"
-            ? part.options.filter(isMainboardCompatible)
-            : part.options;
-            
-        const optionsToRender = compatibleOptions.length > 0 ? compatibleOptions : part.options;
-
-        optionsToRender.forEach((option) => {
-            const opt = document.createElement("option");
-            opt.value = part.options.indexOf(option);
-            opt.textContent = `${option.name} - ${formatPrice(option.price)}`;
-            select.append(opt);
+        select.id = "ram-quantity";
+        select.className = "pc-part-qty-select";
+        select.addEventListener("change", () => {
+            ramQty = Number(select.value);
+            hideFeedback();
+            refreshAll();
         });
 
-        if (part.id === "mainboard" && compatibleOptions.length === 0) {
-            select.disabled = true;
-            placeholder.textContent = "-- Không có mainboard phù hợp socket --";
-        }
+        container.append(label, select);
+        qtyControl = { container, select, maxKits: 0, sticks: 0 };
+        return container;
+    }
 
-        // Khôi phục trạng thái đã chọn
-        if (selectedParts[part.id]) {
-            const current = selectedParts[part.id];
-            const stillValid = optionsToRender.some((opt) => opt.name === current.name);
-            if (stillValid) {
-                const idx = part.options.findIndex((opt) => opt.name === current.name);
-                select.value = String(idx);
-            } else {
-                delete selectedParts[part.id];
-                select.value = "";
+    // ===== Cập nhật giao diện (tái sử dụng DOM, không dựng lại cả form) =====
+    function updateSelect(part) {
+        const { select, hint } = controls[part.id];
+        const entries = part.options.map((option) => ({
+            option,
+            reason: getIncompatibility(part.id, option)
+        }));
+
+        // Chỉ dựng lại danh sách khi tập tùy chọn thay đổi, để dropdown đang mở không bị đóng.
+        const signature = entries.map((entry) => `${entry.option.id}:${entry.reason || ""}`).join("|");
+        if (select.dataset.signature !== signature) {
+            while (select.options.length > 1) {
+                select.remove(1);
             }
-        }
-
-        select.addEventListener("change", (event) => {
-            const index = event.target.value;
-            if (index === "") {
-                delete selectedParts[part.id];
-            } else {
-                const option = part.options[Number(index)];
-                selectedParts[part.id] = { 
-                    ...option, 
-                    partId: part.id, 
-                    partLabel: part.label,
-                    quantity: 1 // Mặc định số lượng là 1
-                };
-            }
-            if (part.id === "cpu") {
-                renderParts();
-            }
-            renderSummary();
-        });
-
-        group.append(label, select);
-
-        // ===== BỔ SUNG: Ô chọn số lượng cho RAM =====
-        if (part.id === "ram") {
-            const qtyContainer = document.createElement("div");
-            qtyContainer.className = "pc-part-qty";
-
-            const qtyLabel = document.createElement("label");
-            qtyLabel.textContent = "Số lượng:";
-            qtyLabel.setAttribute("for", "ram-quantity");
-
-            const qtySelect = document.createElement("select");
-            qtySelect.id = "ram-quantity";
-            qtySelect.className = "pc-part-qty-select";
-            
-            [1, 2, 3, 4].forEach(num => {
-                const opt = document.createElement("option");
-                opt.value = num;
-                opt.textContent = `${num} thanh`;
-                qtySelect.append(opt);
+            entries.forEach(({ option, reason }) => {
+                const element = document.createElement("option");
+                element.value = option.id;
+                element.textContent = describeOption(part, option, reason);
+                element.disabled = Boolean(reason);
+                select.append(element);
             });
+            select.dataset.signature = signature;
+        }
 
-            // Khôi phục số lượng nếu đã có
-            if (selectedParts.ram && selectedParts.ram.quantity) {
-                qtySelect.value = selectedParts.ram.quantity;
+        const current = selected[part.id];
+        select.value = current ? current.id : "";
+
+        const blocked = entries.filter((entry) => entry.reason).length;
+        const notes = [];
+        if (blocked > 0) {
+            notes.push(`${blocked} sản phẩm bị khóa vì không tương thích với linh kiện đã chọn. Bỏ chọn linh kiện đó để mở khóa.`);
+        }
+        if (part.id === "vga" && selected.cpu && !selected.cpu.igpu) {
+            notes.push("CPU đã chọn không có đồ họa tích hợp, cần chọn card đồ họa.");
+        }
+        if (part.id === "cooler" && selected.cpu && !selected.cpu.stockCooler) {
+            notes.push("CPU đã chọn không kèm tản nhiệt, hãy chọn một tản nhiệt.");
+        }
+        hint.textContent = notes.join(" ");
+        hint.hidden = notes.length === 0;
+    }
+
+    function updateQty() {
+        if (!qtyControl) {
+            return;
+        }
+
+        const sticks = selected.ram ? selected.ram.sticks : 2;
+        const maxKits = getMaxRamKits();
+        ramQty = Math.min(Math.max(ramQty, 1), maxKits);
+
+        if (qtyControl.maxKits !== maxKits || qtyControl.sticks !== sticks) {
+            qtyControl.select.replaceChildren();
+            for (let count = 1; count <= maxKits; count += 1) {
+                const option = document.createElement("option");
+                option.value = String(count);
+                option.textContent = `${count} bộ (${count * sticks} thanh)`;
+                qtyControl.select.append(option);
             }
-
-            // Ẩn/hiện dựa vào việc đã chọn RAM chưa
-            qtyContainer.hidden = !selectedParts.ram;
-
-            qtySelect.addEventListener("change", (event) => {
-                if (selectedParts.ram) {
-                    selectedParts.ram.quantity = Number(event.target.value);
-                    renderSummary();
-                }
-            });
-
-            qtyContainer.append(qtyLabel, qtySelect);
-            group.append(qtyContainer);
-
-            // Gắn sự kiện cho select chính để bật/tắt ô số lượng
-            select.addEventListener("change", (event) => {
-                qtyContainer.hidden = event.target.value === "";
-            });
+            qtyControl.maxKits = maxKits;
+            qtyControl.sticks = sticks;
         }
 
-        partsContainer.append(group);
-    });
-}
-
-function checkCompatibility() {
-    const warnings = [];
-    const cpu = selectedParts.cpu;
-    const mainboard = selectedParts.mainboard;
-    const vga = selectedParts.vga;
-    const psu = selectedParts.psu;
-    const ram = selectedParts.ram;
-
-    if (cpu && mainboard && cpu.socket !== mainboard.socket) {
-        warnings.push(`CPU (${cpu.socket}) không khớp socket với Mainboard (${mainboard.socket}).`);
+        qtyControl.select.value = String(ramQty);
+        qtyControl.container.hidden = !selected.ram;
     }
 
-    if (ram && mainboard) {
-        const ramIsDdr5 = /DDR5/i.test(ram.name);
-        const ramIsDdr4 = /DDR4/i.test(ram.name);
-        if (mainboard.socket === "AM5" && ramIsDdr4) {
-            warnings.push("Mainboard AM5 chỉ hỗ trợ RAM DDR5, nhưng bạn đang chọn RAM DDR4.");
+    // ===== Kiểm tra cảnh báo =====
+    function estimatePower() {
+        const { cpu, vga } = selected;
+        if (!cpu) {
+            return null;
         }
-        if (mainboard.socket === "AM4" && ramIsDdr5) {
-            warnings.push("Mainboard AM4 chỉ hỗ trợ RAM DDR4, nhưng bạn đang chọn RAM DDR5.");
+        const estimated = BASE_SYSTEM_WATT + (cpu.watt || 0) + (vga && vga.watt ? vga.watt : 0);
+        const recommended = Math.ceil(estimated / PSU_LOAD_LIMIT / 50) * 50;
+        return { estimated, recommended };
+    }
+
+    function checkWarnings() {
+        const warnings = [];
+        const { cpu, vga, psu, cooler, mainboard, ram } = selected;
+
+        if (cpu && !cpu.igpu && (!vga || vga.none)) {
+            warnings.push("CPU này không có đồ họa tích hợp, cấu hình cần có card đồ họa để xuất hình.");
         }
-    }
 
-    // Cảnh báo nếu số lượng RAM > 2 (đa số mainboard phổ thông chỉ có 2 hoặc 4 khe)
-    if (ram && ram.quantity > 2 && mainboard && mainboard.socket === "AM5") {
-        // Có thể thêm cảnh báo nếu cần, nhưng tạm thời bỏ qua vì nhiều board AM5 có 4 khe
-    }
-
-    if (psu) {
-        let estimatedWatt = 100;
-        if (cpu && cpu.watt) estimatedWatt += cpu.watt;
-        if (vga && vga.watt) estimatedWatt += vga.watt;
-
-        if (psu.watt && estimatedWatt > psu.watt * 0.8) {
-            warnings.push(`Công suất ước tính (~${estimatedWatt}W) cao so với nguồn ${psu.watt}W. Nên chọn nguồn lớn hơn.`);
+        if (cpu && !cpu.stockCooler && (!cooler || cooler.stock)) {
+            warnings.push("CPU này không kèm tản nhiệt, hãy chọn tản nhiệt CPU.");
         }
-    }
-    return warnings;
-}
 
-function renderSummary() {
-    if (!summaryList) return;
-    const entries = Object.values(selectedParts);
-    summaryList.replaceChildren();
+        if (ram && mainboard && ramQty * ram.sticks > mainboard.ramSlots) {
+            warnings.push(`Mainboard chỉ có ${mainboard.ramSlots} khe RAM, không đủ cho ${ramQty * ram.sticks} thanh.`);
+        }
 
-    let total = 0;
+        const power = estimatePower();
+        if (psu && power && power.estimated > psu.watt * PSU_LOAD_LIMIT) {
+            warnings.push(`Công suất ước tính (~${power.estimated}W) cao so với nguồn ${psu.watt}W. Nên chọn nguồn từ ${power.recommended}W trở lên.`);
+        }
 
-    if (entries.length === 0) {
-        const empty = document.createElement("li");
-        empty.className = "pc-summary-empty";
-        empty.textContent = "Chưa chọn linh kiện nào.";
-        summaryList.append(empty);
-    } else {
-        entries.forEach((item) => {
-            const qty = item.quantity || 1;
-            const itemTotal = item.price * qty;
-            total += itemTotal;
-
-            const li = document.createElement("li");
-            li.className = "pc-summary-item";
-            
-            // Hiển thị thêm "x2", "x3" nếu số lượng > 1
-            const qtyText = qty > 1 ? ` <strong>(x${qty})</strong>` : "";
-            li.innerHTML = `<span>${item.partLabel}: ${item.name}${qtyText}</span><span>${formatPrice(itemTotal)}</span>`;
-            summaryList.append(li);
-        });
+        return warnings;
     }
 
-    if (totalPriceEl) totalPriceEl.textContent = formatPrice(total);
-
-    const warnings = checkCompatibility();
-    if (warningEl) {
-        if (warnings.length > 0) {
-            warningEl.hidden = false;
-            warningEl.textContent = "⚠ " + warnings.join(" ");
-        } else {
+    function renderWarnings(warnings) {
+        warningEl.replaceChildren();
+        if (warnings.length === 0) {
             warningEl.hidden = true;
-            warningEl.textContent = "";
+            return;
         }
+
+        const list = document.createElement("ul");
+        warnings.forEach((message) => {
+            const item = document.createElement("li");
+            item.textContent = message;
+            list.append(item);
+        });
+        warningEl.append(list);
+        warningEl.hidden = false;
     }
 
-    const missingRequired = PC_PARTS
-        .filter((part) => part.required && !selectedParts[part.id])
-        .map((part) => part.label);
+    function renderSummary() {
+        summaryList.replaceChildren();
+        let total = 0;
+        let count = 0;
 
-    if (addAllButton) {
-        addAllButton.disabled = missingRequired.length > 0 || entries.length === 0;
-        if (missingRequired.length > 0) {
-            addAllButton.title = "Vui lòng chọn: " + missingRequired.join(", ");
+        PC_PARTS.forEach((part) => {
+            const item = selected[part.id];
+            if (!item) {
+                return;
+            }
+
+            count += 1;
+            const qty = part.id === "ram" ? ramQty : 1;
+            const lineTotal = item.price * qty;
+            total += lineTotal;
+
+            const row = document.createElement("li");
+            row.className = "pc-summary-item";
+
+            const name = document.createElement("span");
+            name.textContent = `${part.label}: ${item.name}`;
+            if (qty > 1) {
+                const quantity = document.createElement("strong");
+                quantity.textContent = ` (x${qty} bộ)`;
+                name.append(quantity);
+            }
+
+            const price = document.createElement("span");
+            price.textContent = formatPrice(lineTotal);
+
+            row.append(name, price);
+            summaryList.append(row);
+        });
+
+        if (count === 0) {
+            const empty = document.createElement("li");
+            empty.className = "pc-summary-empty";
+            empty.textContent = "Chưa chọn linh kiện nào.";
+            summaryList.append(empty);
+        }
+
+        totalPriceEl.textContent = formatPrice(total);
+        if (mobileTotalEl) {
+            mobileTotalEl.textContent = formatPrice(total);
+        }
+
+        const power = estimatePower();
+        if (power) {
+            powerEl.textContent = `Công suất ước tính ~${power.estimated}W · nguồn khuyến nghị từ ${power.recommended}W`;
+            powerEl.hidden = false;
         } else {
-            addAllButton.title = "";
+            powerEl.hidden = true;
+        }
+
+        renderWarnings(checkWarnings());
+
+        const missing = PC_PARTS
+            .filter((part) => part.required && !selected[part.id])
+            .map((part) => part.label);
+        addAllButton.disabled = missing.length > 0;
+        missingEl.textContent = missing.length > 0 ? `Còn thiếu: ${missing.join(", ")}` : "";
+        missingEl.hidden = missing.length === 0;
+    }
+
+    // ===== Lưu / khôi phục cấu hình =====
+    function serializeState() {
+        const parts = {};
+        PC_PARTS.forEach((part) => {
+            if (selected[part.id]) {
+                parts[part.id] = selected[part.id].id;
+            }
+        });
+        return { parts, ramQty };
+    }
+
+    function applyState(state) {
+        Object.keys(selected).forEach((key) => delete selected[key]);
+        PC_PARTS.forEach((part) => {
+            const id = state && state.parts ? state.parts[part.id] : undefined;
+            const option = part.options.find((item) => item.id === id);
+            if (option) {
+                selected[part.id] = option;
+            }
+        });
+        ramQty = state && Number.isInteger(state.ramQty) && state.ramQty > 0 ? state.ramQty : 1;
+    }
+
+    function saveState() {
+        try {
+            const state = serializeState();
+            if (Object.keys(state.parts).length === 0) {
+                localStorage.removeItem(STORAGE_KEY);
+            } else {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            }
+        } catch (error) {
+            console.warn("Không thể lưu cấu hình PC.", error);
         }
     }
-}
 
-if (addAllButton) {
+    function readStateFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const parts = {};
+        let found = false;
+        PC_PARTS.forEach((part) => {
+            const value = params.get(part.id);
+            if (value) {
+                parts[part.id] = value;
+                found = true;
+            }
+        });
+        return found ? { parts, ramQty: Number(params.get("ramQty")) } : null;
+    }
+
+    function readStateFromStorage() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                return null;
+            }
+            const state = JSON.parse(raw);
+            return state && typeof state.parts === "object" && state.parts !== null ? state : null;
+        } catch (error) {
+            console.warn("Cấu hình PC đã lưu không hợp lệ, bỏ qua.", error);
+            return null;
+        }
+    }
+
+    function buildShareUrl() {
+        const url = new URL(window.location.href);
+        url.search = "";
+        url.hash = "";
+        const state = serializeState();
+        Object.entries(state.parts).forEach(([partId, optionId]) => url.searchParams.set(partId, optionId));
+        if (state.ramQty > 1) {
+            url.searchParams.set("ramQty", String(state.ramQty));
+        }
+        return url.toString();
+    }
+
+    // ===== Phản hồi cho người dùng =====
+    let feedbackTimer = null;
+
+    function showFeedback(message) {
+        window.clearTimeout(feedbackTimer);
+        feedbackEl.textContent = message;
+        feedbackEl.hidden = false;
+        feedbackTimer = window.setTimeout(hideFeedback, 4000);
+    }
+
+    function hideFeedback() {
+        window.clearTimeout(feedbackTimer);
+        feedbackEl.textContent = "";
+        feedbackEl.hidden = true;
+    }
+
+    // ===== Điều phối =====
+    function refreshAll() {
+        dropIncompatible();
+        PC_PARTS.forEach(updateSelect);
+        updateQty();
+        renderSummary();
+        saveState();
+    }
+
+    function buildPresets() {
+        if (!presetsContainer || !Array.isArray(PC_PRESETS)) {
+            return;
+        }
+
+        PC_PRESETS.forEach((preset) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "pc-preset-button";
+            button.textContent = preset.label;
+            button.title = preset.description;
+            button.addEventListener("click", () => {
+                applyState({ parts: preset.parts, ramQty: preset.ramQty });
+                refreshAll();
+                showFeedback(`Đã áp dụng cấu hình mẫu "${preset.label}". Bạn vẫn có thể thay đổi từng linh kiện.`);
+            });
+            presetsContainer.append(button);
+        });
+    }
+
     addAllButton.addEventListener("click", () => {
-        const entries = Object.values(selectedParts);
-        if (entries.length === 0) return;
+        const items = [];
+        PC_PARTS.forEach((part) => {
+            const item = selected[part.id];
+            if (!item || item.free) {
+                return;
+            }
 
-        const cartStorageKey = "techcare-cart";
-        const currentCart = JSON.parse(localStorage.getItem(cartStorageKey) || "[]");
-        
-        entries.forEach((item) => {
-            const qty = item.quantity || 1;
-            // Thêm từng thanh RAM vào giỏ hàng theo đúng số lượng đã chọn
-            for (let i = 0; i < qty; i++) {
-                const nameSuffix = qty > 1 ? ` (Thanh ${i + 1}/${qty})` : "";
-                currentCart.push({ 
-                    name: `[PC] ${item.partLabel}: ${item.name}${nameSuffix}`, 
-                    price: item.price 
-                });
+            const qty = part.id === "ram" ? ramQty : 1;
+            for (let index = 1; index <= qty; index += 1) {
+                const suffix = qty > 1 ? ` (Bộ ${index}/${qty})` : "";
+                items.push({ name: `[PC] ${part.label}: ${item.name}${suffix}`, price: item.price });
             }
         });
 
-        localStorage.setItem(cartStorageKey, JSON.stringify(currentCart));
-        window.location.reload();
-    });
-}
+        if (items.length === 0) {
+            return;
+        }
 
-if (resetButton) {
+        // Cấu hình đã được tự lưu, nên nếu chuyển sang trang đăng nhập thì quay lại vẫn còn nguyên.
+        if (!window.TechCareCart.addItems(items)) {
+            return;
+        }
+
+        const originalText = addAllButton.textContent;
+        addAllButton.textContent = "Đã thêm vào giỏ";
+        showFeedback(`Đã thêm ${items.length} sản phẩm vào giỏ hàng.`);
+        window.setTimeout(() => {
+            addAllButton.textContent = originalText;
+        }, 1500);
+    });
+
     resetButton.addEventListener("click", () => {
-        Object.keys(selectedParts).forEach((key) => delete selectedParts[key]);
-        renderParts();
-        renderSummary();
+        applyState(null);
+        hideFeedback();
+        refreshAll();
     });
-}
 
-renderParts();
-renderSummary();
+    shareButton.addEventListener("click", async () => {
+        if (Object.keys(selected).length === 0) {
+            showFeedback("Hãy chọn ít nhất một linh kiện trước khi chia sẻ.");
+            return;
+        }
+
+        const url = buildShareUrl();
+        try {
+            await navigator.clipboard.writeText(url);
+            showFeedback("Đã sao chép liên kết cấu hình.");
+        } catch (error) {
+            console.warn("Không thể ghi vào clipboard.", error);
+            window.prompt("Sao chép liên kết cấu hình:", url);
+        }
+    });
+
+    buildParts();
+    buildPresets();
+    applyState(readStateFromUrl() || readStateFromStorage());
+    refreshAll();
+})();

@@ -138,4 +138,33 @@ document.querySelectorAll(".add-to-cart-button").forEach((button) => {
     });
 });
 
+// API dùng chung để các trang khác (ví dụ: xây dựng cấu hình) thêm hàng vào giỏ
+// mà không cần ghi trực tiếp vào localStorage hay tải lại trang.
+// Trả về false nếu chưa đăng nhập (và chuyển sang trang đăng nhập).
+window.TechCareCart = {
+    addItems(items) {
+        if (!window.TechCareAuth.getCurrentUser()) {
+            window.location.href = window.TechCareAuth.getLoginUrl("cart");
+            return false;
+        }
+
+        const validItems = items.filter((item) =>
+            item &&
+            typeof item.name === "string" &&
+            Number.isFinite(item.price) &&
+            item.price >= 0
+        );
+        if (validItems.length !== items.length) {
+            throw new Error("Có sản phẩm không hợp lệ, không thể thêm vào giỏ hàng.");
+        }
+
+        validItems.forEach((item) => cartItems.push({ name: item.name, price: item.price }));
+        saveCart();
+        return true;
+    },
+    getItems() {
+        return cartItems.map((item) => ({ ...item }));
+    }
+};
+
 updateCartCount();
